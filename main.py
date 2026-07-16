@@ -102,7 +102,7 @@ def get_country_holidays(country: str, year: int = None, upcoming: bool = False)
         # print("Country:", country, "- Official languages:", country_langs)
         valid_langs = pick_localized(supported_langs, country_langs)
         # print("Country:", country, "- Valid languages:", valid_langs)
-        main_lang = valid_langs.pop(0)
+        main_lang = valid_langs.pop(0) if len(valid_langs) > 0 else None
         alt_langs = [item for item in valid_langs if
                      (item != "en_US" and country != "US") and item != main_lang] if valid_langs is not None else []
         # print("Country:", country, "- Alternative languages:", alt_langs)
