@@ -3,6 +3,7 @@ import datetime
 import holidays
 import pycountry
 import traceback
+from countryinfo import CountryInfo
 from flask import Flask, make_response, request, jsonify
 
 regex = re.compile(re.escape("(Observed)"), re.IGNORECASE)
@@ -11,6 +12,7 @@ app = Flask("Holidays API")
 
 countries = list(pycountry.countries)
 countries_dict = {country.alpha_2: country for country in countries}
+countries_langs_dict = {country.alpha_2: CountryInfo(country.alpha_2).languages() for country in countries}
 
 country_to_lang = {
     'ES': 'es',  # Spain
@@ -70,15 +72,41 @@ def remove_duplicated_holidays(holidays_list: list, country: str):
 
     return new_array
 
+def pick_localized(languages, officials):
+    languages = languages or []
+    result = []
+
+    # first-appearance en_ entry, independent of officials matching
+    en_entry = next((l for l in languages if l.startswith("en")), None)
+
+    for o in officials:
+        if o == "en":
+            continue  # handled separately above
+        matches = [l for l in languages if l.startswith(o)]
+        non_us = [l for l in matches if l != f"{o}_US"]
+        chosen = non_us[0] if non_us else (matches[0] if matches else None)
+        if chosen is not None:
+            result.append(chosen)
+
+    if en_entry is not None:
+        result.insert(0, en_entry)
+
+    return result
 
 def get_country_holidays(country: str, year: int = None, upcoming: bool = False):
     try:
         supported = holidays.list_localized_countries()
         supported_langs = supported.get(remove_spaces(country))
         # print("Country:", country, "- Supported languages:", supported_langs)
-        alt_langs = [item for item in supported_langs if
-                     item != "en_US" and country != "US"] if supported_langs is not None else []
-        all_holidays = holidays.country_holidays(country=remove_spaces(country), years=year, language="en_US").items()
+        country_langs = countries_langs_dict["GB" if country == "UK" else country]
+        # print("Country:", country, "- Official languages:", country_langs)
+        valid_langs = pick_localized(supported_langs, country_langs)
+        # print("Country:", country, "- Valid languages:", valid_langs)
+        main_lang = valid_langs.pop(0)
+        alt_langs = [item for item in valid_langs if
+                     (item != "en_US" and country != "US") and item != main_lang] if valid_langs is not None else []
+        # print("Country:", country, "- Alternative languages:", alt_langs)
+        all_holidays = holidays.country_holidays(country=remove_spaces(country), years=year, language=main_lang).items()
         localized_holidays = []
         if len(alt_langs) > 0:
             all_localized_holidays = holidays.country_holidays(country=remove_spaces(country), years=year,

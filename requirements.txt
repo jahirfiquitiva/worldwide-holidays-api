@@ -2,3 +2,4 @@ Flask
 holidays>=0.99
 gunicorn
 pycountry
+countryinfo
