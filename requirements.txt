@@ -1,5 +1,5 @@
 Flask
-holidays>=0.99
+holidays>=0.111
 gunicorn
 pycountry
 countryinfo
