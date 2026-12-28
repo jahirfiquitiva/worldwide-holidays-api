@@ -140,7 +140,7 @@ def get_country_holidays(country: str, year: int = None, upcoming: bool = False)
     except Exception as e:
         print(e)
         traceback.print_exc()
-        return []
+        return None
 
 
 def get_supported_countries():
@@ -168,7 +168,8 @@ def get_holidays():
     if len(country) <= 0:
         return make_response(jsonify(error="No country or country code provided"), 400)
     country_holidays = get_country_holidays(country, year, upcoming)
-    if len(country_holidays) <= 0:
+    # An empty list is a valid answer, like upcoming holidays in the last days of December
+    if country_holidays is None:
         error = "No holidays found for country or country code: \"" + country + "\". Try with ISO code. This code is case-sensitive"
         return make_response(jsonify(error=error), 404)
     try:
